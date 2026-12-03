@@ -1,0 +1,79 @@
+# Supporting services for the dealership app: MongoDB, the dealer API and the sentiment analyzer
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {run: mongo-db}
+  template:
+    metadata:
+      labels: {run: mongo-db}
+    spec:
+      containers:
+      - name: mongo-db
+        image: us.icr.io/MY_NAMESPACE/mongo:6
+        ports: [{containerPort: 27017}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-db
+spec:
+  selector: {run: mongo-db}
+  ports: [{port: 27017, targetPort: 27017}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dealer-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {run: dealer-api}
+  template:
+    metadata:
+      labels: {run: dealer-api}
+    spec:
+      containers:
+      - name: dealer-api
+        image: us.icr.io/MY_NAMESPACE/nodeapp:latest
+        imagePullPolicy: Always
+        env:
+        - {name: MONGO_URL, value: "mongodb://mongo-db:27017/"}
+        ports: [{containerPort: 3030}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dealer-api
+spec:
+  selector: {run: dealer-api}
+  ports: [{port: 3030, targetPort: 3030}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentiment
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {run: sentiment}
+  template:
+    metadata:
+      labels: {run: sentiment}
+    spec:
+      containers:
+      - name: sentiment
+        image: us.icr.io/MY_NAMESPACE/senti_analyzer:latest
+        imagePullPolicy: Always
+        ports: [{containerPort: 5000}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sentiment
+spec:
+  selector: {run: sentiment}
+  ports: [{port: 5000, targetPort: 5000}]
